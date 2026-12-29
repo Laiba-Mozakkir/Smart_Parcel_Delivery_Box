@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Parcel Box — Delivery Access</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f3f5f7;
+      color: #1f2933;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 390px;
+      padding: 28px 24px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      text-align: center;
+    }
+    h1 { font-size: 1.35rem; margin-bottom: 8px; }
+    p.sub { font-size: 0.94rem; color: #52606d; line-height: 1.45; margin-bottom: 20px; }
+    label { display: block; text-align: left; font-size: 0.85rem; color: #3e4c59; margin-bottom: 6px; font-weight: 600; }
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #cbd2d9;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      margin-bottom: 16px;
+    }
+    button {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 8px;
+      background: #0f766e;
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { background: #9aa5b1; cursor: not-allowed; }
+    .status {
+      margin-top: 16px;
+      font-size: 0.92rem;
+      min-height: 1.4em;
+      line-height: 1.4;
+    }
+    .ok { color: #047857; font-weight: 600; }
+    .err { color: #b91c1c; }
+    .hint { margin-top: 14px; font-size: 0.8rem; color: #7b8794; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Smart Parcel Delivery Box</h1>
+    <p class="sub">Tap the button below to notify the owner and request unlock access.</p>
+
+    <label for="note">Optional note (courier or parcel info)</label>
+    <input id="note" type="text" maxlength="100" placeholder="e.g., Delivery parcel at door" />
+
+    <button id="reqBtn" onclick="sendRequest()">Request Delivery Access</button>
+    <div id="status" class="status"></div>
+    <p class="hint">Wait for the green light on the box before opening the lid.</p>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxCpryCfwmn1ZtEAXriap4CIIj1PxG28R_jbDfYIP_c0iKWBkiNH-AJQFPPCfiAgJEo/exec";
+
+    async function sendRequest() {
+      const btn = document.getElementById("reqBtn");
+      const status = document.getElementById("status");
+      const note = document.getElementById("note").value.trim();
+
+      if (SCRIPT_URL.includes("PASTE_YOUR_")) {
+        status.className = "status err";
+        status.textContent = "This page is saved as a draft. Paste your Apps Script URL first.";
+        return;
+      }
+
+      btn.disabled = true;
+      status.className = "status";
+      status.textContent = "Sending request to owner...";
+
+      try {
+        const res = await fetch(SCRIPT_URL + "?note=" + encodeURIComponent(note), {
+          method: "GET",
+          redirect: "follow"
+        });
+        const data = await res.json();
+        if (data.ok) {
+          status.className = "status ok";
+          status.textContent = "Request sent! Please wait for the green light.";
+        } else {
+          status.className = "status err";
+          status.textContent = data.message || "Could not send request. Please try again.";
+        }
+      } catch (e) {
+        status.className = "status err";
+        status.textContent = "Network error. Check your mobile data or Wi-Fi and retry.";
+      }
+
+      setTimeout(() => { btn.disabled = false; }, 10000);
+    }
+  </script>
+</body>
+</html>
